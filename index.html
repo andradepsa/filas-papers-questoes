@@ -1,0 +1,44 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Filas — Papers e Questões</title>
+<style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0b1220;color:#eef2f7}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:28px}h2{margin-top:28px}.card{background:#16213a;border:1px solid #2a3a5f;border-radius:14px;padding:14px;margin:10px 0}.num{font-size:34px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}button,a.btn{display:inline-block;background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:10px 14px;margin:4px 4px 0 0;text-decoration:none;font-weight:700;cursor:pointer}a.corrigir{background:#b7791f}a.tirar{background:#b42318}.erro{color:#ffb4a2;white-space:pre-wrap;word-break:break-word}.ok{color:#7ee2a8}small{color:#a9b7cc}</style></head>
+<body><main>
+<h1>Filas — Papers e Questões</h1>
+<p>Programinha só de leitura: não mexe nos programas, só coleta a informação de cada etapa. <span id="hora"></span></p>
+<button onclick="carregar()">Atualizar agora</button>
+<h2>Auditoria</h2><div class="card" id="auditoria">Carregando…</div>
+<h2>Papers Dragonfly — fila por disciplina</h2><div class="grid" id="papers"></div>
+<h2>Questões Central de Estudos</h2><div id="questoes"></div>
+<p><small>Placares: <a href="https://d-fly.pages.dev/scoreboard.html">papers</a> · <a href="https://www.matematico10.com.br/projetos/B/placar">questões</a>. Atualiza sozinho a cada 5 minutos.</small></p>
+</main><script>
+const DISC=[["mathematics","Matemática"],["portuguese","Português"],["english","Inglês"],["chemistry","Química"],["physics","Física"],["history","História"],["geography","Geografia"],["biology","Biologia"],["philosophy","Filosofia"],["sociology","Sociologia"],["literature","Literatura"],["general-knowledge","Conhecimentos Gerais"],["computer-science","Informática"],["game","Game"]];
+async function j(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function carregar(){
+ document.getElementById("hora").textContent="Conferido às "+new Date().toLocaleTimeString("pt-BR")+".";
+ let filaTotal=0,erros=0,paradas=[];
+ const cards=await Promise.all(DISC.map(async([slug,nome])=>{
+  const repo="dragonfly-"+slug;let fila="não conferido",ap="não conferido",rej="não conferido",erro="",primeiro="";
+  try{const d=await j("https://api.github.com/repos/andradepsa/"+repo+"/contents/article-inbox");const js=d.filter(x=>x.name.endsWith(".json"));fila=js.length;filaTotal+=fila;if(js[0])primeiro=js[0].name;}catch(e){}
+  try{const r=await j("https://raw.githubusercontent.com/andradepsa/"+repo+"/main/latest-report.json");ap=(r.approved||[]).length;rej=(r.rejected||[]).length;
+   if(r.rejected&&r.rejected[0])erro=r.rejected[0].file+": "+(r.rejected[0].reasons||[]).join(" | ");
+   if(r.showcase_error)erro+=" "+r.showcase_error; if(r.code_error)erro+=" "+r.code_error;}catch(e){}
+  if(fila>0)paradas.push(nome+" ("+fila+")"); if(erro)erros++;
+  return `<div class="card"><b>${nome}</b><div class="num">${fila}</div>na fila esperando<br>
+  Último lote: <span class="ok">${ap} aprovados</span> · ${rej} reprovados<br>
+  ${erro?`<p class="erro">Erro: ${esc(erro.slice(0,300))}</p>`:`<p class="ok">Sem erro no último relatório.</p>`}
+  <a class="btn" target="_blank" href="https://github.com/andradepsa/${repo}/actions">▶ Disparar</a>
+  <a class="btn corrigir" target="_blank" href="https://github.com/andradepsa/${repo}/blob/main/latest-report.json">Corrigir (ver erro)</a>
+  ${primeiro?`<a class="btn tirar" target="_blank" href="https://github.com/andradepsa/${repo}/blob/main/article-inbox/${primeiro}">Tirar paper da fila</a>`:""}
+  </div>`;}));
+ document.getElementById("papers").innerHTML=cards.join("");
+ let q="não conferido",qerro="",qap="não conferido",qquando="";
+ try{const d=await j("https://api.github.com/repos/andradepsa/MATEMATICO10/contents/entrada-json");q=d.filter(x=>x.name.endsWith(".json")&&x.name!=="ultimo-relatorio.json").length;}catch(e){}
+ try{const r=await j("https://raw.githubusercontent.com/andradepsa/MATEMATICO10/main/entrada-json/ultimo-relatorio.json");qap=(r.aprovados||[]).length;qquando=r.quando_utc||"";if(r.reprovados_ou_duplicados)qerro=r.reprovados_ou_duplicados+" reprovados ou duplicados no último lote.";}catch(e){}
+ document.getElementById("questoes").innerHTML=`<div class="card"><b>Central de Estudos</b><div class="num">${q}</div>na fila esperando<br>Último lote: <span class="ok">${qap} aprovados</span> ${qquando?"("+esc(qquando)+" UTC)":""}<br>${qerro?`<p class="erro">Erro: ${esc(qerro)}</p>`:`<p class="ok">Sem erro no último relatório.</p>`}
+ <a class="btn" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/actions">▶ Disparar</a>
+ <a class="btn corrigir" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/blob/main/entrada-json/ultimo-relatorio.json">Corrigir (ver erro)</a>
+ <a class="btn tirar" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/tree/main/entrada-json">Tirar da fila</a></div>`;
+ document.getElementById("auditoria").innerHTML=`Papers na fila: <b>${filaTotal}</b> · Disciplinas com fila parada: <b>${paradas.length?esc(paradas.join(", ")):"nenhuma"}</b> · Disciplinas com erro no último relatório: <b>${erros}</b> · Questões na fila: <b>${q}</b>.`;
+}
+carregar();setInterval(carregar,300000);
+</script></body></html>
