@@ -1,44 +1,410 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Filas — Papers e Questões</title>
-<style>body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0b1220;color:#eef2f7}main{max-width:1100px;margin:auto;padding:16px}h1{font-size:28px}h2{margin-top:28px}.card{background:#16213a;border:1px solid #2a3a5f;border-radius:14px;padding:14px;margin:10px 0}.num{font-size:34px;font-weight:800}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}button,a.btn{display:inline-block;background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:10px 14px;margin:4px 4px 0 0;text-decoration:none;font-weight:700;cursor:pointer}a.corrigir{background:#b7791f}a.tirar{background:#b42318}.erro{color:#ffb4a2;white-space:pre-wrap;word-break:break-word}.ok{color:#7ee2a8}small{color:#a9b7cc}</style></head>
-<body><main>
+<style>
+*{box-sizing:border-box}
+body{font-family:system-ui,Arial,sans-serif;margin:0;background:#0b1220;color:#eef2f7}
+main{max-width:1100px;margin:auto;padding:16px}
+h1{font-size:28px;margin:8px 0}
+h2{margin:26px 0 8px}
+a{color:#8ab8ff}
+.card{background:#16213a;border:1px solid #2a3a5f;border-radius:14px;padding:14px;margin:10px 0;overflow-wrap:anywhere}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:10px}
+.num{font-size:34px;font-weight:800;line-height:1.1}
+button{display:inline-block;background:#1f6feb;color:#fff;border:0;border-radius:10px;padding:12px 16px;margin:4px 6px 4px 0;font-weight:700;cursor:pointer;font-size:16px}
+button.tirar{background:#b42318}
+button.auditar{background:#6e40c9}
+button.cinza{background:#33415e}
+button:disabled{opacity:.5;cursor:default}
+.ok{color:#7ee2a8}.erro{color:#ffb4a2}.aviso{color:#ffd479}
+small{color:#a9b7cc}
+.item{border-top:1px solid #2a3a5f;padding:10px 0;overflow-wrap:anywhere}
+.tag{display:inline-block;background:#24365e;border-radius:999px;padding:2px 10px;margin:0 6px 4px 0;font-size:13px}
+.etapas{margin:6px 0;padding-left:20px}
+.detalhe{color:#a9b7cc;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+input[type=search]{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3a5f;background:#0f1930;color:#eef2f7;font-size:16px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #2a3a5f;padding:6px 4px;text-align:left;overflow-wrap:anywhere}
+.rolagem{overflow-x:auto}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);padding:16px;z-index:10}
+#modal .caixa{background:#16213a;border:1px solid #2a3a5f;border-radius:14px;max-width:560px;margin:8vh auto;padding:18px;max-height:80vh;overflow:auto;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
 <h1>Filas — Papers e Questões</h1>
-<p>Programinha só de leitura: não mexe nos programas, só coleta a informação de cada etapa. <span id="hora"></span></p>
-<button onclick="carregar()">Atualizar agora</button>
-<h2>Auditoria</h2><div class="card" id="auditoria">Carregando…</div>
-<h2>Papers Dragonfly — fila por disciplina</h2><div class="grid" id="papers"></div>
-<h2>Questões Central de Estudos</h2><div id="questoes"></div>
-<p><small>Placares: <a href="https://d-fly.pages.dev/scoreboard.html">papers</a> · <a href="https://www.matematico10.com.br/projetos/B/placar">questões</a>. Atualiza sozinho a cada 5 minutos.</small></p>
-</main><script>
+<p>Tudo junto numa lista só: papers Dragonfly e questões da Central de Estudos, da entrada até o link postado. Este programinha só coleta informação pública, não mexe nos programas. <span id="hora"></span></p>
+<div class="card">
+<b>Limite desta página pública, sem fingir:</b> ela não pode guardar senha do GitHub, então nenhum botão aqui dispara ou apaga sozinho. Apertar pede confirmação Sim/Não e, no Sim, abre o GitHub já no lugar certo para o clique final. Disparar e tirar direto, sem sair da tela, é na tela do Muse.
+</div>
+<button onclick="carregar(true)">Atualizar agora</button>
+
+<h2>Resumo de todas as etapas</h2>
+<div class="grid" id="resumo"><div class="card">Carregando…</div></div>
+
+<h2>Um botão para tudo</h2>
+<div class="card">
+<button id="btnDisparar" onclick="confirmarDisparar()">▶ Disparar / Continuar postagem (todas as paradas)</button>
+<button class="auditar" onclick="mostrarAuditoria()">Auditoria completa (todas)</button>
+<button class="tirar" onclick="confirmarTirarTodos()">Tirar todos os reprovados (todas)</button>
+<p><small id="estadoBotoes"></small></p>
+</div>
+<div id="auditoria"></div>
+
+<h2>Aprovados — etapa de cada um</h2>
+<p><small>Aprovado passou em toda a verificação. Se não postou, o problema é no caminho, não no paper.</small></p>
+<input type="search" id="buscaAprovados" placeholder="Buscar nos aprovados (título, disciplina, código…)" oninput="renderAprovados()">
+<div class="card" id="aprovados">Carregando…</div>
+<button class="cinza" id="maisAprovados" onclick="maisAprovados()" style="display:none">Mostrar mais aprovados</button>
+
+<h2>Reprovados — por quê?</h2>
+<p><small>Motivo em português simples. O erro original fica só como detalhe pequeno.</small></p>
+<input type="search" id="buscaReprovados" placeholder="Buscar nos reprovados (arquivo, disciplina, motivo…)" oninput="renderReprovados()">
+<div class="card" id="reprovados">Carregando…</div>
+<button class="cinza" id="maisReprovados" onclick="maisReprovados()" style="display:none">Mostrar mais reprovados</button>
+
+<p><small>Placares: <a href="https://d-fly.pages.dev/scoreboard.html">papers</a> · <a href="https://www.matematico10.com.br/projetos/B/placar">questões</a>. Atualiza sozinho a cada 30 minutos.</small></p>
+</main>
+
+<div id="modal"><div class="caixa">
+<h3 id="modalTitulo"></h3>
+<div id="modalTexto"></div>
+<p><button id="modalSim">Sim</button><button class="cinza" onclick="fecharModal()">Não</button></p>
+</div></div>
+
+<script>
+"use strict";
 const DISC=[["mathematics","Matemática"],["portuguese","Português"],["english","Inglês"],["chemistry","Química"],["physics","Física"],["history","História"],["geography","Geografia"],["biology","Biologia"],["philosophy","Filosofia"],["sociology","Sociologia"],["literature","Literatura"],["general-knowledge","Conhecimentos Gerais"],["computer-science","Informática"],["game","Game"]];
-async function j(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error(r.status);return r.json()}
-function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
-async function carregar(){
- document.getElementById("hora").textContent="Conferido às "+new Date().toLocaleTimeString("pt-BR")+".";
- let filaTotal=0,erros=0,paradas=[];
- const cards=await Promise.all(DISC.map(async([slug,nome])=>{
-  const repo="dragonfly-"+slug;let fila="não conferido",ap="não conferido",rej="não conferido",erro="",primeiro="";
-  try{const d=await j("https://api.github.com/repos/andradepsa/"+repo+"/contents/article-inbox");const js=d.filter(x=>x.name.endsWith(".json"));fila=js.length;filaTotal+=fila;if(js[0])primeiro=js[0].name;}catch(e){}
-  try{const r=await j("https://raw.githubusercontent.com/andradepsa/"+repo+"/main/latest-report.json");ap=(r.approved||[]).length;rej=(r.rejected||[]).length;
-   if(r.rejected&&r.rejected[0])erro=r.rejected[0].file+": "+(r.rejected[0].reasons||[]).join(" | ");
-   if(r.showcase_error)erro+=" "+r.showcase_error; if(r.code_error)erro+=" "+r.code_error;}catch(e){}
-  if(fila>0)paradas.push(nome+" ("+fila+")"); if(erro)erros++;
-  return `<div class="card"><b>${nome}</b><div class="num">${fila}</div>na fila esperando<br>
-  Último lote: <span class="ok">${ap} aprovados</span> · ${rej} reprovados<br>
-  ${erro?`<p class="erro">Erro: ${esc(erro.slice(0,300))}</p>`:`<p class="ok">Sem erro no último relatório.</p>`}
-  <a class="btn" target="_blank" href="https://github.com/andradepsa/${repo}/actions">▶ Disparar</a>
-  <a class="btn corrigir" target="_blank" href="https://github.com/andradepsa/${repo}/blob/main/latest-report.json">Corrigir (ver erro)</a>
-  ${primeiro?`<a class="btn tirar" target="_blank" href="https://github.com/andradepsa/${repo}/blob/main/article-inbox/${primeiro}">Tirar paper da fila</a>`:""}
-  </div>`;}));
- document.getElementById("papers").innerHTML=cards.join("");
- let q="não conferido",qerro="",qap="não conferido",qquando="";
- try{const d=await j("https://api.github.com/repos/andradepsa/MATEMATICO10/contents/entrada-json");q=d.filter(x=>x.name.endsWith(".json")&&x.name!=="ultimo-relatorio.json").length;}catch(e){}
- try{const r=await j("https://raw.githubusercontent.com/andradepsa/MATEMATICO10/main/entrada-json/ultimo-relatorio.json");qap=(r.aprovados||[]).length;qquando=r.quando_utc||"";if(r.reprovados_ou_duplicados)qerro=r.reprovados_ou_duplicados+" reprovados ou duplicados no último lote.";}catch(e){}
- document.getElementById("questoes").innerHTML=`<div class="card"><b>Central de Estudos</b><div class="num">${q}</div>na fila esperando<br>Último lote: <span class="ok">${qap} aprovados</span> ${qquando?"("+esc(qquando)+" UTC)":""}<br>${qerro?`<p class="erro">Erro: ${esc(qerro)}</p>`:`<p class="ok">Sem erro no último relatório.</p>`}
- <a class="btn" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/actions">▶ Disparar</a>
- <a class="btn corrigir" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/blob/main/entrada-json/ultimo-relatorio.json">Corrigir (ver erro)</a>
- <a class="btn tirar" target="_blank" href="https://github.com/andradepsa/MATEMATICO10/tree/main/entrada-json">Tirar da fila</a></div>`;
- document.getElementById("auditoria").innerHTML=`Papers na fila: <b>${filaTotal}</b> · Disciplinas com fila parada: <b>${paradas.length?esc(paradas.join(", ")):"nenhuma"}</b> · Disciplinas com erro no último relatório: <b>${erros}</b> · Questões na fila: <b>${q}</b>.`;
+const MATERIAS=["Matemática","Português","Inglês","Química","Física","História","Geografia","Biologia","Filosofia","Sociologia","Literatura","Conhecimentos Gerais","Informática"];
+let DADOS=null,limiteAprovados=30,limiteReprovados=50;
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+async function j(u){const r=await fetch(u,{cache:"no-store"});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+
+/* Traduz o motivo da reprovação para português simples. */
+function motivoPT(razoes){
+  const saida=[];
+  const add=t=>{if(!saida.includes(t))saida.push(t)};
+  for(const razao of (razoes||[])){
+    const t=String(razao).toLowerCase();
+    const pag=t.match(/pdf must be 10-15 pages:\s*(\d+)/);
+    if(/abstract too similar/.test(t))add("Resumo parecido demais com outro paper já publicado");
+    else if(/title too similar/.test(t))add("Título parecido demais com outro paper já publicado");
+    else if(/article too short|section .* too short|too short for/.test(t))add("Texto curto demais para o tamanho exigido");
+    else if(pag)add("PDF ficou com "+pag[1]+" páginas; precisa ter de 10 a 15");
+    else if(/pdf missing title/.test(t))add("O título não apareceu no PDF montado");
+    else if(/compilation failed|latex/.test(t))add("Falhou ao montar o PDF (compilação)");
+    else if(/placeholder|lorem ipsum/.test(t))add("Texto de exemplo (placeholder) esquecido dentro do paper");
+    else if(/missing section/.test(t))add("Seção obrigatória faltando no paper");
+    else if(/sections must be/.test(t))add("Seções fora da ordem ou do padrão exigido");
+    else if(/declaration missing|license/.test(t))add("Declaração obrigatória faltando");
+    else if(/abstract copied/.test(t))add("Resumo copiado do corpo do texto");
+    else if(/abstract must state/.test(t))add("Resumo incompleto: falta objetivo, método, resultado ou conclusão");
+    else if(/never cited|without any citation|must cite|references/.test(t))add("Referências ou citações fora do padrão");
+    else if(/content quality|quality .* barred/.test(t))add("Nota de qualidade abaixo do mínimo");
+    else if(/equations must/.test(t))add("Equações fora do formato exigido");
+    else if(/duplicate|already published/.test(t))add("Repetido: já existe paper igual ou quase igual");
+    else if(/tema semelhante|tema repetido|duplicado/.test(t))add("Tema parecido demais com página já publicada");
+    else if(/missing|required field|empty field/.test(t))add("Campo obrigatório faltando ou vazio");
+    else if(/word count|words/.test(t))add("Tamanho do texto fora do padrão (número de palavras)");
+    else if(/keyword/.test(t))add("Palavras-chave fora do padrão");
+    else if(/author/.test(t))add("Campo do autor fora do padrão");
+    else if(/published_at|date/.test(t))add("Data de publicação fora do padrão");
+    else if(/figure|table|caption/.test(t))add("Figura ou tabela fora do padrão");
+    else if(/sentence|paragraph/.test(t))add("Frases ou parágrafos fora do padrão");
+    else if(/section/.test(t))add("Seções fora do padrão");
+    else add("Motivo não traduzido ainda; veja o detalhe pequeno abaixo");
+  }
+  if(!saida.length)add("Motivo não informado no relatório");
+  return saida;
 }
-carregar();setInterval(carregar,300000);
-</script></body></html>
+function conselhoPT(motivos){
+  const t=motivos.join(" ");
+  if(/parecido|Repetido/.test(t))return "Pode tirar: repostar igual não adianta, precisa tema novo.";
+  if(/PDF|compilação|páginas/.test(t))return "Vale corrigir na origem antes de repostar.";
+  if(/placeholder|Campo obrigatório|Declarações/.test(t))return "Erro simples de preencher; vale corrigir na origem.";
+  return "Se não for corrigir, pode tirar para não atrapalhar os outros.";
+}
+
+async function coletarDisciplina(slug,nome){
+  const repo="dragonfly-"+slug;
+  const d={slug,nome,repo,fila:null,filaNomes:[],relatorio:null,erroFila:"",erroRelatorio:""};
+  try{
+    const lista=await j("https://api.github.com/repos/andradepsa/"+repo+"/contents/article-inbox");
+    d.filaNomes=lista.filter(x=>x.name.endsWith(".json")).map(x=>x.name);
+    d.fila=d.filaNomes.length;
+  }catch(e){d.erroFila=String(e.message||e)}
+  try{
+    d.relatorio=await j("https://raw.githubusercontent.com/andradepsa/"+repo+"/main/latest-report.json");
+  }catch(e){d.erroRelatorio=String(e.message||e)}
+  return d;
+}
+async function coletarQuestoes(){
+  const q={fila:null,filaNomes:[],relatorio:null,erroFila:"",erroRelatorio:""};
+  try{
+    const lista=await j("https://api.github.com/repos/andradepsa/MATEMATICO10/contents/entrada-json");
+    q.filaNomes=lista.filter(x=>x.name.endsWith(".json")&&x.name!=="ultimo-relatorio.json").map(x=>x.name);
+    q.fila=q.filaNomes.length;
+  }catch(e){q.erroFila=String(e.message||e)}
+  try{
+    q.relatorio=await j("https://raw.githubusercontent.com/andradepsa/MATEMATICO10/main/entrada-json/ultimo-relatorio.json");
+  }catch(e){q.erroRelatorio=String(e.message||e)}
+  return q;
+}
+
+/* Monta aprovados, reprovados, paradas e problemas, tudo junto. */
+function montar(disciplinas,questoes){
+  const aprovados=[],reprovados=[],paradas=[],problemas=[];
+  let filaPapers=0,entrou=0,adiados=0,codigoConferido=0,aprovadoParado=0,reprovadoNaFila=0,naoConferido=0;
+  for(const d of disciplinas){
+    if(d.fila==null){naoConferido++;problemas.push(d.nome+": fila não conferida ("+d.erroFila+")")}
+    else filaPapers+=d.fila;
+    const filaSet=new Set(d.filaNomes);
+    if(!d.relatorio){naoConferido++;problemas.push(d.nome+": relatório do último lote não conferido ("+d.erroRelatorio+")");continue}
+    const r=d.relatorio;
+    const ap=r.approved||[],rej=r.rejected||[],def=r.deferred||[];
+    entrou+=ap.length+rej.length+def.length;
+    adiados+=def.length;
+    const codigos=new Set(r.code_check||[]);
+    let paradoAqui=0;
+    for(const a of ap){
+      const codigo=a.code?("Dragonfly-"+a.code):"";
+      const conferido=!!codigo&&codigos.has(codigo);
+      const aindaNaFila=filaSet.has((a.slug||"")+".json");
+      const parado=!conferido||aindaNaFila;
+      if(conferido)codigoConferido++;
+      if(parado){aprovadoParado++;paradoAqui++}
+      aprovados.push({tipo:"Paper",disciplina:d.nome,titulo:a.title||a.slug||"(sem título)",
+        link:"https://d-fly.pages.dev/"+d.slug+"/"+(a.slug||""),
+        codigo,linkCodigo:codigo?("https://d-fly.pages.dev/r/"+codigo):"",
+        etapas:["Entrou no lote","Aprovado na verificação",
+          conferido?"Código conferido: "+codigo:"Código ainda não conferido no relatório",
+          aindaNaFila?"Ainda está na fila: problema no caminho":"Saiu da fila e foi postado"],
+        parado});
+    }
+    for(const x of rej){
+      const motivos=motivoPT(x.reasons);
+      const aindaNaFila=filaSet.has(x.file);
+      if(aindaNaFila)reprovadoNaFila++;
+      reprovados.push({tipo:"Paper",disciplina:d.nome,arquivo:x.file||"(sem nome)",
+        motivos,conselho:conselhoPT(motivos),aindaNaFila,
+        detalhe:(x.reasons||[]).join(" | "),repo:d.repo,pasta:"article-inbox"});
+    }
+    if(r.showcase_error)problemas.push(d.nome+": erro ao montar a vitrine — "+r.showcase_error);
+    if(r.code_error)problemas.push(d.nome+": erro de código — "+r.code_error);
+    if((d.fila||0)>0||paradoAqui>0)paradas.push({nome:d.nome,repo:d.repo,fila:d.fila,aprovadoParado:paradoAqui});
+    d.resumo={entrou:ap.length+rej.length+def.length,aprovados:ap.length,reprovados:rej.length,adiados:def.length};
+  }
+  /* Questões da Central, na mesma lista. */
+  let filaQuestoes=questoes.fila,aprovadosQuestoes=0,reprovadosQuestoes=0;
+  if(filaQuestoes==null){naoConferido++;problemas.push("Questões: fila não conferida ("+questoes.erroFila+")")}
+  const rq=questoes.relatorio;
+  if(!rq){naoConferido++;problemas.push("Questões: relatório do último lote não conferido ("+questoes.erroRelatorio+")")}
+  else{
+    const ligados=new Set(rq.ligados_no_indice||[]);
+    const entradas=new Set(rq.entradas||[]);
+    for(const a of (rq.aprovados||[])){
+      aprovadosQuestoes++;
+      const ligado=ligados.has(a.slug);
+      if(!ligado)aprovadoParado++;
+      aprovados.push({tipo:"Questão",disciplina:a.materia||"Central de Estudos",
+        titulo:(a.titulo||a.slug||"").replace(/\s*\|\s*Matemático 10\s*$/,""),
+        link:a.url||"",codigo:"",linkCodigo:"",
+        etapas:[entradas.has((a.slug||"")+".json")?"Entrou no lote":"Entrou (lote anterior)",
+          "Aprovado na verificação",
+          ligado?"Ligado no índice da Central":"Ainda não ligado no índice: problema no caminho",
+          "Postado: link abaixo"],
+        parado:!ligado});
+    }
+    for(const x of (rq.reprovados_ou_duplicados||[])){
+      reprovadosQuestoes++;
+      const arquivo=typeof x==="string"?x:(x.file||x.arquivo||x.slug||"(sem nome)");
+      const razoes=typeof x==="string"?[x]:(x.reasons||x.motivos||[x.motivo||"reprovado ou duplicado"]);
+      const motivos=motivoPT(razoes);
+      reprovados.push({tipo:"Questão",disciplina:"Central de Estudos",arquivo,
+        motivos,conselho:conselhoPT(motivos),aindaNaFila:questoes.filaNomes.includes(arquivo),
+        detalhe:razoes.join(" | "),repo:"MATEMATICO10",pasta:"entrada-json"});
+    }
+    if((filaQuestoes||0)>0)paradas.push({nome:"Questões (Central)",repo:"MATEMATICO10",fila:filaQuestoes,aprovadoParado:0});
+  }
+  aprovados.sort((a,b)=>(b.parado-a.parado)||a.disciplina.localeCompare(b.disciplina));
+  return {disciplinas,questoes,aprovados,reprovados,paradas,problemas,
+    totais:{filaPapers,filaQuestoes,entrou,adiados,codigoConferido,aprovadoParado,
+      reprovadoNaFila,naoConferido,aprovadosQuestoes,reprovadosQuestoes,
+      aprovados:aprovados.length,reprovados:reprovados.length}};
+}
+
+function numOuNao(v){return v==null?"não conferido":v}
+function renderResumo(){
+  const t=DADOS.totais;
+  const cartoes=[
+    ["Papers esperando na fila",numOuNao(t.filaPapers)],
+    ["Questões esperando na fila",numOuNao(t.filaQuestoes)],
+    ["Entraram no último lote (papers)",t.entrou],
+    ["Aprovados (último lote, tudo junto)",t.aprovados],
+    ["Reprovados (último lote, tudo junto)",t.reprovados],
+    ["Adiados para o próximo lote",t.adiados],
+    ["Aprovados com código conferido",t.codigoConferido],
+    ["Aprovados parados no caminho",t.aprovadoParado],
+    ["Reprovados ainda na fila",t.reprovadoNaFila],
+    ["Fontes não conferidas",t.naoConferido]
+  ];
+  document.getElementById("resumo").innerHTML=cartoes.map(c=>
+    '<div class="card"><div class="num">'+esc(c[1])+'</div>'+esc(c[0])+'</div>').join("");
+}
+function filtrar(lista,busca,texto){
+  const b=(busca||"").trim().toLowerCase();
+  if(!b)return lista;
+  return lista.filter(x=>texto(x).toLowerCase().includes(b));
+}
+function renderAprovados(){
+  const busca=document.getElementById("buscaAprovados").value;
+  const lista=filtrar(DADOS.aprovados,busca,x=>x.tipo+" "+x.disciplina+" "+x.titulo+" "+x.codigo);
+  const mostrar=lista.slice(0,limiteAprovados);
+  document.getElementById("aprovados").innerHTML=
+    "<p><b>"+lista.length+"</b> aprovados no último lote, todas as disciplinas juntas"+
+    (lista.length>mostrar.length?(" — mostrando "+mostrar.length):"")+".</p>"+
+    (mostrar.map(a=>'<div class="item"><span class="tag">'+esc(a.tipo)+'</span><span class="tag">'+esc(a.disciplina)+'</span>'+
+      (a.parado?'<span class="tag aviso">parado no caminho</span>':'<span class="tag ok">postado</span>')+
+      "<br><b>"+esc(a.titulo)+"</b>"+
+      '<ul class="etapas">'+a.etapas.map(e=>"<li>"+esc(e)+"</li>").join("")+"</ul>"+
+      (a.link?('Link postado: <a target="_blank" rel="noopener" href="'+esc(a.link)+'">'+esc(a.link)+"</a><br>"):"")+
+      (a.codigo?('Código: '+esc(a.codigo)+' — <a target="_blank" rel="noopener" href="'+esc(a.linkCodigo)+'">conferir se resolve</a>'):"")+
+      "</div>").join("")||"<p>Nenhum aprovado encontrado.</p>");
+  document.getElementById("maisAprovados").style.display=lista.length>mostrar.length?"":"none";
+}
+function maisAprovados(){limiteAprovados+=50;renderAprovados()}
+function renderReprovados(){
+  const busca=document.getElementById("buscaReprovados").value;
+  const lista=filtrar(DADOS.reprovados,busca,x=>x.tipo+" "+x.disciplina+" "+x.arquivo+" "+x.motivos.join(" "));
+  const mostrar=lista.slice(0,limiteReprovados);
+  const contagem={};
+  for(const r of DADOS.reprovados)for(const m of r.motivos)contagem[m]=(contagem[m]||0)+1;
+  const motivosResumo=Object.entries(contagem).sort((a,b)=>b[1]-a[1])
+    .map(([m,n])=>"<li><b>"+n+"</b> — "+esc(m)+"</li>").join("");
+  document.getElementById("reprovados").innerHTML=
+    "<p><b>"+lista.length+"</b> reprovados no último lote, todas as disciplinas juntas"+
+    (lista.length>mostrar.length?(" — mostrando "+mostrar.length):"")+".</p>"+
+    "<p>Por quê, somando tudo:</p><ul>"+motivosResumo+"</ul>"+
+    (mostrar.map(r=>'<div class="item"><span class="tag">'+esc(r.tipo)+'</span><span class="tag">'+esc(r.disciplina)+'</span>'+
+      (r.aindaNaFila?'<span class="tag aviso">ainda na fila</span>':'<span class="tag">já saiu da fila</span>')+
+      "<br><b>"+esc(r.arquivo)+"</b>"+
+      "<br>Por quê: "+esc(r.motivos.join("; "))+
+      "<br>"+esc(r.conselho)+
+      '<div class="detalhe">Detalhe original: '+esc(r.detalhe.slice(0,400))+"</div></div>").join("")
+      ||"<p>Nenhum reprovado encontrado.</p>");
+  document.getElementById("maisReprovados").style.display=lista.length>mostrar.length?"":"none";
+}
+function maisReprovados(){limiteReprovados+=100;renderReprovados()}
+
+function mostrarAuditoria(){
+  const t=DADOS.totais;
+  const linhas=DADOS.disciplinas.map(d=>{
+    const r=d.resumo||{};
+    return "<tr><td>"+esc(d.nome)+"</td><td>"+numOuNao(d.fila)+"</td><td>"+
+      (d.relatorio?r.entrou:"não conferido")+"</td><td>"+(d.relatorio?r.aprovados:"—")+
+      "</td><td>"+(d.relatorio?r.reprovados:"—")+"</td><td>"+(d.relatorio?r.adiados:"—")+"</td></tr>";
+  }).join("");
+  const materias=MATERIAS.map(m=>{
+    const n=DADOS.aprovados.filter(a=>a.tipo==="Questão"&&a.disciplina===m).length;
+    return "<tr><td>"+esc(m)+"</td><td>"+n+"</td></tr>";
+  }).join("");
+  document.getElementById("auditoria").innerHTML='<div class="card"><h3>Auditoria completa — pente fino, tudo junto</h3>'+
+    "<p>Entrada: <b>"+t.entrou+"</b> papers no último lote + <b>"+numOuNao(t.filaPapers)+"</b> esperando. "+
+    "Aprovados: <b>"+t.aprovados+"</b> (papers e questões). Reprovados: <b>"+t.reprovados+"</b>. "+
+    "Adiados: <b>"+t.adiados+"</b>. Código conferido: <b>"+t.codigoConferido+"</b>. "+
+    "Aprovado parado no caminho: <b>"+t.aprovadoParado+"</b>. Reprovado ainda na fila: <b>"+t.reprovadoNaFila+"</b>. "+
+    "Questões esperando: <b>"+numOuNao(t.filaQuestoes)+"</b>.</p>"+
+    (DADOS.problemas.length?("<p class='erro'><b>Problemas achados:</b></p><ul>"+
+      DADOS.problemas.map(p=>"<li>"+esc(p)+"</li>").join("")+"</ul>")
+      :"<p class='ok'>Nenhum problema de caminho achado nas fontes conferidas.</p>")+
+    "<p>Números por disciplina (só informação, sem botão separado):</p>"+
+    '<div class="rolagem"><table><tr><th>Disciplina</th><th>Na fila</th><th>Entrou</th><th>Aprovados</th><th>Reprovados</th><th>Adiados</th></tr>'+
+    linhas+"</table></div>"+
+    "<p>Questões aprovadas no último lote, por matéria (só informação):</p>"+
+    '<div class="rolagem"><table><tr><th>Matéria</th><th>Aprovados</th></tr>'+materias+"</table></div>"+
+    "<p><small>Fonte que falha aparece como “não conferido”, nunca como zero.</small></p></div>";
+  document.getElementById("auditoria").scrollIntoView({behavior:"smooth"});
+}
+
+/* Confirmação Sim/Não na própria tela. */
+let acaoModal=null;
+function abrirModal(titulo,textoHTML,acao){
+  document.getElementById("modalTitulo").textContent=titulo;
+  document.getElementById("modalTexto").innerHTML=textoHTML;
+  acaoModal=acao;
+  document.getElementById("modal").style.display="block";
+}
+function fecharModal(){document.getElementById("modal").style.display="none";acaoModal=null}
+if(typeof document!=="undefined"){
+  document.getElementById("modalSim").onclick=function(){const a=acaoModal;fecharModal();if(a)a()};
+}
+
+function abrirAbas(urls,rotulo){
+  let abertas=0;const bloqueadas=[];
+  for(const u of urls){
+    const w=window.open(u,"_blank","noopener");
+    if(w)abertas++;else bloqueadas.push(u);
+  }
+  document.getElementById("estadoBotoes").innerHTML=
+    rotulo+": abri "+abertas+" de "+urls.length+" páginas do GitHub já no lugar certo."+
+    (bloqueadas.length?(" O navegador bloqueou as outras; abra por aqui: "+
+      bloqueadas.map(u=>'<a target="_blank" rel="noopener" href="'+esc(u)+'">'+esc(u)+"</a>").join(" · ")):"")+
+    " Nada foi disparado nem apagado ainda: o clique final é lá, porque esta página pública não guarda senha.";
+}
+function confirmarDisparar(){
+  const paradas=DADOS?DADOS.paradas:[];
+  if(!paradas.length){
+    abrirModal("Nada parado","<p>Nenhuma fila parada e nenhum aprovado parado no caminho, nas fontes conferidas. Não há o que disparar agora.</p>",null);
+    document.getElementById("modalSim").textContent="Entendi";
+    return;
+  }
+  document.getElementById("modalSim").textContent="Sim";
+  abrirModal("Quer disparar / continuar a postagem de todas as paradas?",
+    "<p>Paradas agora: <b>"+paradas.map(p=>esc(p.nome)+" ("+numOuNao(p.fila)+" na fila"+
+      (p.aprovadoParado?", "+p.aprovadoParado+" aprovado parado":"")+")").join(", ")+"</b>.</p>"+
+    "<p>Sendo sincero: esta página pública não dispara sozinha, porque não pode guardar senha do GitHub. "+
+    "No Sim, abro a página de disparar de cada uma, já no lugar certo; lá é o clique final em cada aba. "+
+    "Para disparar tudo sem sair da tela, use o botão na tela do Muse.</p>",
+    ()=>abrirAbas(paradas.map(p=>"https://github.com/andradepsa/"+p.repo+"/actions"),"Disparar"));
+}
+function confirmarTirarTodos(){
+  const naFila=DADOS?DADOS.reprovados.filter(r=>r.aindaNaFila):[];
+  const total=DADOS?DADOS.reprovados.length:0;
+  document.getElementById("modalSim").textContent="Sim";
+  if(!naFila.length){
+    abrirModal("Nenhum reprovado na fila",
+      "<p>Reprovados no último lote: <b>"+total+"</b>, mas nenhum deles ainda está na fila, nas fontes conferidas. Não há o que tirar.</p>",null);
+    document.getElementById("modalSim").textContent="Entendi";
+    return;
+  }
+  const pastas=[...new Map(naFila.map(r=>[r.repo+"/"+r.pasta,r])).values()];
+  abrirModal("Quer tirar todos os reprovados de todas as disciplinas?",
+    "<p>São <b>"+naFila.length+"</b> reprovados ainda na fila (de "+total+" no último lote), somando todas as disciplinas.</p>"+
+    "<p>Sendo sincero: esta página pública não apaga sozinha, porque não pode guardar senha do GitHub. "+
+    "No Sim, abro a pasta da fila de cada disciplina que tem reprovado, já no lugar certo; apagar é lá, arquivo por arquivo. "+
+    "Para tirar todos de uma vez sem sair da tela, use o botão na tela do Muse.</p>",
+    ()=>abrirAbas(pastas.map(r=>"https://github.com/andradepsa/"+r.repo+"/tree/main/"+r.pasta),"Tirar reprovados"));
+}
+
+async function carregar(manual){
+  document.getElementById("hora").textContent="Conferindo…";
+  const disciplinas=await Promise.all(DISC.map(([s,n])=>coletarDisciplina(s,n)));
+  const questoes=await coletarQuestoes();
+  DADOS=montar(disciplinas,questoes);
+  limiteAprovados=30;limiteReprovados=50;
+  renderResumo();renderAprovados();renderReprovados();
+  document.getElementById("hora").textContent="Conferido às "+new Date().toLocaleTimeString("pt-BR")+".";
+}
+if(typeof document!=="undefined"&&document.getElementById("resumo")){
+  carregar();setInterval(()=>carregar(),1800000);
+}
+if(typeof module!=="undefined"&&module.exports){
+  module.exports={motivoPT,conselhoPT,montar,coletarDisciplina,coletarQuestoes,DISC,MATERIAS};
+}
+</script>
+</body>
+</html>
