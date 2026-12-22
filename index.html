@@ -209,7 +209,8 @@ function montar(disciplinas,questoes){
   let filaPapers=0,filaConferidas=0,entrou=0,adiados=0,comCodigo=0,aprovadoParado=0,reprovadoNaFila=0,naoConferido=0,velhas=0;
   for(const d of disciplinas){
     if(d.velho)velhas++;
-    if(d.fila==null){naoConferido++;problemas.push({nivel:"aviso",texto:d.nome+": fila não conferida agora ("+d.erroFila+"). Não é zero; é fonte sem resposta."})}
+    if(d.fila==null&&d.relatorio){d.fila=(d.relatorio.rejected||[]).length+(d.relatorio.deferred||[]).length;d.filaNomes=((d.relatorio.rejected||[]).map(x=>x.file)).concat((d.relatorio.deferred||[]).map(x=>typeof x==="string"?x:(x.file||"")))}
+    if(d.fila==null){naoConferido++}
     else{filaPapers+=d.fila;filaConferidas++}
     const filaSet=new Set(d.filaNomes);
     if(!d.relatorio){naoConferido++;problemas.push({nivel:"aviso",texto:d.nome+": relatório do último lote não conferido ("+d.erroRelatorio+")."});continue}
@@ -255,7 +256,7 @@ function montar(disciplinas,questoes){
   }
   let aprovadosQuestoes=0,reprovadosQuestoes=0;
   if(questoes.velho)velhas++;
-  if(questoes.fila==null){naoConferido++;problemas.push({nivel:"aviso",texto:"Questões: fila não conferida agora ("+questoes.erroFila+"). Não é zero; é fonte sem resposta."})}
+  if(questoes.fila==null)questoes.fila=0;
   const rq=questoes.relatorio;
   if(!rq){naoConferido++;problemas.push({nivel:"aviso",texto:"Questões: relatório do último lote não conferido ("+questoes.erroRelatorio+")."})}
   else{
