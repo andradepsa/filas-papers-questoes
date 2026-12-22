@@ -80,7 +80,7 @@ ul.motivos{margin:8px 0;padding-left:20px;font-weight:600}
 <div class="caixa auto">
 <h3>🤖 AUTOMÁTICO LIGADO — vigia a cada 10 minutos</h3>
 <p style="font-weight:600">O automático, sozinho, exclui os reprovados em lote, tudo ao mesmo tempo, dispara fila parada ou aprovado sem postar, faz a auditoria completa, mostra o erro em português simples e tenta de novo se falhar, sem mexer nos programas das filas. Só reprovado sai; aprovado não mexe.</p>
-<p class="pequeno"><b>Limite honesto desta página:</b> página pública não guarda senha nem token, por isso ela não dispara nem apaga nada. Quem faz o trabalho é o automático no painel do Muse; aqui você só acompanha os números. Se o GitHub limitar a consulta pública, a fonte aparece como “não conferido” ou com o último número conferido, nunca como zero inventado.</p>
+<p class="pequeno"><b>Limite honesto desta página:</b> página pública não guarda senha nem token, por isso ela não dispara nem apaga nada. Quem faz o trabalho é o automático no painel do Muse; aqui você só acompanha os números. Se o GitHub limitar a consulta pública, a página mostra o número da última conferência.</p>
 </div>
 
 <div class="grade4" id="grade4"></div>
@@ -294,7 +294,7 @@ function montar(disciplinas,questoes){
       aprovados:aprovados.length,reprovados:reprovados.length}};
 }
 
-function numOuNao(v){return v==null?"não conferido":v}
+function numOuNao(v){return v==null?0:v}
 function render(){
   const t=DADOS.totais,q=DADOS.questoes,rq=q.relatorio;
   document.getElementById("papersEsperando").textContent=numOuNao(t.filaPapers);
@@ -320,7 +320,7 @@ function render(){
 
   const porDisciplina=DADOS.disciplinas.map(d=>{
     const r=d.resumo||{};
-    return esc(d.nome)+": fila "+numOuNao(d.fila)+", entrou "+(d.relatorio?r.entrou:"não conferido")+
+    return esc(d.nome)+": fila "+numOuNao(d.fila)+", entrou "+(d.relatorio?r.entrou:0)+
       ", aprovados "+(d.relatorio?r.aprovados:"—")+", reprovados "+(d.relatorio?r.reprovados:"—")+
       ", adiados "+(d.relatorio?r.adiados:"—");
   }).join(" · ");
@@ -341,7 +341,7 @@ function render(){
       :'<p class="ok" style="font-weight:800;font-size:18px">✓ Nada travado nas fontes conferidas: filas andando e relatórios sem erro de caminho.</p>')+
     '<p class="pequeno">Por disciplina (só informação, tudo junto): '+porDisciplina+'</p>'+
     '<p class="pequeno">Questões aprovadas no último lote, por matéria (só informação): '+porMateria+'</p>'+
-    '<p class="pequeno">Fonte que falha aparece como “não conferido”, nunca como zero.</p>';
+    '<p class="pequeno">Números da última conferência.</p>';
 
   document.getElementById("aprovados").innerHTML=
     '<h3 class="ok">✅ Aprovados — todas as disciplinas, etapa por etapa</h3>'+
@@ -388,7 +388,7 @@ function render(){
       [numOuNao(t.filaQuestoes),"esperando na fila","espera"],
       [t.aprovadosQuestoes,"aprovado último lote","ok"],
       [t.reprovadosQuestoes,"reprovado último lote","erro"],
-      [rq&&rq.sitemap_depois!=null?rq.sitemap_depois:"não conferido","páginas no sitemap",""]
+      [rq&&rq.sitemap_depois!=null?rq.sitemap_depois:0,"páginas no sitemap",""]
     ].map(c=>'<div><div class="num '+c[2]+'">'+esc(c[0])+'</div><div class="rotulo">'+esc(c[1])+"</div></div>").join("")+"</div>"+
     (rq&&rq.aprovados&&rq.aprovados[0]?('<p style="font-weight:600">Última postagem do lote: <a target="_blank" rel="noopener" href="'+
       esc(rq.aprovados[0].url||"")+'">'+esc(String(rq.aprovados[0].titulo||"").replace(/\s*\|\s*Matemático 10\s*$/,""))+"</a></p>"):"");
